@@ -128,7 +128,7 @@
     spawnBattle();
     saveState();
     hooks.onStateChange("full");
-    hooks.onToast("Đã reset toàn bộ dữ liệu! Bắt đầu hành trình Béo mới!");
+    hooks.onToast("Đã reset toàn bộ dữ liệu! Bắt đầu hành trình mới!");
   }
 
   function calcOfflineRewards() {
@@ -205,6 +205,7 @@
         homeX: allySlots[idx].x,
         homeY: allySlots[idx].y,
         hp: maxHp,
+        displayHp: maxHp,
         maxHp,
         atk,
         def,
@@ -326,24 +327,23 @@
     }
 
     target.hp = Math.max(0, target.hp - dmg);
-    target.hitFlash = 0.9;
-    screenShake = Math.max(screenShake, isCrit ? 6.5 : 2.5);
+    target.hitFlash = 0.88;
+    screenShake = Math.max(screenShake, isCrit ? 6.0 : 2.2);
 
-    const wordList = isCrit ? DATA.CRIT_WORDS : DATA.HIT_WORDS;
-    const word = labelOverride || (Math.random() < 0.35 || isCrit ? wordList[Math.floor(Math.random() * wordList.length)] : "");
-    const txtColor = target.side === "enemy" ? (isCrit ? "#ffdf2b" : "#ffffff") : "#ff6b6b";
-    addFloatingText(target.x, target.y - 68, (word ? word + " " : "") + "-" + DATA.formatNumber(dmg), txtColor, isCrit ? 21 : 15, isCrit);
-    spawnParticles(target.x, target.y - 40, isCrit ? ["#ffd43b", "#ff595e", "#fff"] : ["#fff3d1", "#ffb703"], isCrit ? 10 : 5, isCrit ? 150 : 90);
+    const txtColor = target.side === "enemy" ? (isCrit ? "#ffe14d" : "#fff8e8") : "#ff7373";
+    const prefix = isCrit ? "CRIT! " : (labelOverride ? labelOverride + " " : "");
+    addFloatingText(target.x, target.y - 78, prefix + "-" + DATA.formatNumber(dmg), txtColor, isCrit ? 16.5 : 13, isCrit, target.side);
+    spawnParticles(target.x, target.y - 40, isCrit ? ["#ffd43b", "#ff595e", "#fff"] : ["#fff3d1", "#ffb703"], isCrit ? 10 : 5, isCrit ? 145 : 85);
     if (source && source.side === "ally") AUDIO.playHit(isCrit);
 
     if (target.hp <= 0) {
       target.dead = true;
+      target.hitFlash = 0;
       spawnParticles(target.x, target.y - 30, ["#ffe066", "#ff922b", "#ffffff"], 12, 130);
       if (target.side === "enemy") {
-        // Drop gold & tiny baozi per kill!
         const bonusGold = Math.round((target.isBoss ? 120 : 28) * (1 + state.stage * 0.15));
         state.gold += bonusGold;
-        addFloatingText(target.x, target.y - 45, "+" + bonusGold + " Vàng", "#ffd43b", 13, false);
+        addFloatingText(target.x, target.y - 54, "+" + bonusGold + " Vàng", "#ffd43b", 12, false, "enemy");
       }
     }
     return dmg;
@@ -354,7 +354,9 @@
     const real = Math.round(Math.min(target.maxHp - target.hp, amt));
     if (real <= 0) return;
     target.hp += real;
-    addFloatingText(target.x, target.y - 72, "+" + DATA.formatNumber(real), "#52f28f", 15, false);
+    if (target.displayHp !== undefined && target.displayHp < target.hp) target.displayHp = target.hp;
+    addFloatingText(target.x, target.y - 80, "HỒI +" + DATA.formatNumber(real), "#5ef59b", 13.5, false, "ally");
+    drumShockwaves.push({ x: target.x, y: target.y - 6, r: 6, maxR: 38, life: 0.45, color: "#5ef59b" });
     spawnParticles(target.x, target.y - 42, ["#52f28f", "#d9ffe6"], 6, 70);
   }
 
@@ -826,20 +828,24 @@
       : DATA.getStageTheme(state.stage);
     ART.drawBackground(ctx, w, h, theme, simTime);
 
-    // Drum shockwaves
+    // Shockwave / Heal / Ult aura rings
     drumShockwaves.forEach((s) => {
       const alpha = Math.max(0, s.life / 0.45);
-      ctx.strokeStyle = `rgba(255, 224, 102, ${alpha * 0.85})`;
-      ctx.lineWidth = 4 * alpha + 1;
+      ctx.save();
+      ctx.globalAlpha = alpha * 0.9;
+      ctx.strokeStyle = s.color || "#ffe066";
+      ctx.lineWidth = 3.5 * alpha + 1;
       ctx.beginPath();
-      ctx.ellipse(s.x, s.y, s.r, s.r * 0.45, 0, 0, Math.PI * 2);
+      ctx.ellipse(s.x, s.y, s.r, s.r * 0.42, 0, 0, Math.PI * 2);
       ctx.stroke();
+      ctx.restore();
     });
 
     // Depth sort all units by Y coordinate
     const allUnits = allies.concat(enemies).sort((a, b) => a.y - b.y);
     allUnits.forEach((u) => {
-      const scale = 0.84 + ((u.y / h) - 0.65) * 0.45;
+      const compact = h < 185;
+      const scale = (compact ? 0.70 : 0.84) + ((u.y / h) - 0.65) * 0.42;
       if (u.side === "ally") {
         ART.drawHero(ctx, u.heroId, u.x, u.y, scale, {
           time: simTime,
@@ -861,46 +867,67 @@
         });
       }
 
-      // HP & Rage bar above alive units
+      // Sleek rounded HP bar with delayed trailing drain bar!
       if (!u.dead) {
-        const bw = u.isBoss ? 64 : 44;
+        const bw = u.isBoss ? 66 : 44;
         const bx = u.x - bw / 2;
-        const by = u.y - (u.isBoss ? 106 : 84) * scale;
-        // HP frame
-        ctx.fillStyle = "#2b1a12";
-        ctx.fillRect(bx - 1.5, by - 1.5, bw + 3, 7);
-        const pct = Math.max(0, u.hp / u.maxHp);
-        ctx.fillStyle = u.side === "ally" ? "#3bd16f" : (u.isBoss ? "#ff3b4f" : "#ff6b6b");
-        ctx.fillRect(bx, by, bw * pct, 4);
+        const by = Math.max(38, u.y - (u.isBoss ? 109 : 87) * scale);
+        const hpPct = Math.max(0, u.hp / u.maxHp);
+        const dispPct = Math.max(hpPct, Math.min(1, (u.displayHp || u.hp) / u.maxHp));
+
+        // Dark rounded frame
+        ctx.fillStyle = "rgba(32,18,12,0.88)";
+        ctx.beginPath();
+        ctx.roundRect ? ctx.roundRect(bx - 1.5, by - 1.5, bw + 3, 7.5, 4) : ctx.rect(bx - 1.5, by - 1.5, bw + 3, 7.5);
+        ctx.fill();
+        // Delayed trailing drain bar (warm white/yellow)
+        ctx.fillStyle = "#fff1a8";
+        ctx.beginPath();
+        ctx.roundRect ? ctx.roundRect(bx, by, bw * dispPct, 4.5, 2.5) : ctx.rect(bx, by, bw * dispPct, 4.5);
+        ctx.fill();
+        // Real HP fill gradient
+        const hpCol = ctx.createLinearGradient(bx, by, bx, by + 4.5);
+        if (u.side === "ally") { hpCol.addColorStop(0, "#75ffaa"); hpCol.addColorStop(1, "#22b058"); }
+        else if (u.isBoss) { hpCol.addColorStop(0, "#ff7885"); hpCol.addColorStop(1, "#cc182a"); }
+        else { hpCol.addColorStop(0, "#ff9078"); hpCol.addColorStop(1, "#d9382e"); }
+        ctx.fillStyle = hpCol;
+        ctx.beginPath();
+        ctx.roundRect ? ctx.roundRect(bx, by, bw * hpPct, 4.5, 2.5) : ctx.rect(bx, by, bw * hpPct, 4.5);
+        ctx.fill();
         if (u.shield > 0) {
-          ctx.fillStyle = "#74c0fc";
+          ctx.fillStyle = "rgba(116,210,255,0.9)";
           ctx.fillRect(bx, by, bw * Math.min(1, u.shield / u.maxHp), 2);
         }
-        // Ally rage bar
+        // Thin glowing rage bar for allies
         if (u.side === "ally") {
-          ctx.fillStyle = "#2b1a12";
-          ctx.fillRect(bx - 1, by + 5.5, bw + 2, 4);
-          ctx.fillStyle = "#ffd43b";
-          ctx.fillRect(bx, by + 6.5, bw * (u.rage / 100), 2);
+          ctx.fillStyle = "rgba(32,18,12,0.85)";
+          ctx.fillRect(bx, by + 6, bw, 3.2);
+          ctx.fillStyle = u.rage >= 85 ? "#fff07a" : "#f5b82e";
+          ctx.fillRect(bx + 0.5, by + 6.6, (bw - 1) * (u.rage / 100), 2);
         }
-        // Stun stars indicator
         if (u.stunTimer > 0) {
-          ctx.font = "bold 12px sans-serif";
+          ctx.font = "bold 10.5px sans-serif";
           ctx.textAlign = "center";
+          ctx.strokeStyle = "#2b1a12"; ctx.lineWidth = 2.5;
+          ctx.strokeText("★ CHOÁNG ★", u.x, by - 5);
           ctx.fillStyle = "#ffe066";
           ctx.fillText("★ CHOÁNG ★", u.x, by - 5);
         }
       }
     });
 
-    // Projectiles
+    // Glowing projectiles with soft trail
     projectiles.forEach((pr) => {
-      ctx.fillStyle = pr.color || "#ffd43b";
-      ctx.strokeStyle = "#2b1a12";
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.arc(pr.x, pr.y, 7, 0, Math.PI * 2);
-      ctx.fill(); ctx.stroke();
+      ctx.save();
+      const grad = ctx.createRadialGradient(pr.x, pr.y, 1, pr.x, pr.y, 11);
+      grad.addColorStop(0, "#ffffff");
+      grad.addColorStop(0.5, pr.color || "#ffd43b");
+      grad.addColorStop(1, "rgba(255,255,255,0)");
+      ctx.fillStyle = grad;
+      ctx.beginPath(); ctx.arc(pr.x, pr.y, 11, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#fffdf5";
+      ctx.beginPath(); ctx.arc(pr.x, pr.y, 3.6, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
     });
 
     // Particles
@@ -914,18 +941,22 @@
     });
     ctx.globalAlpha = 1;
 
-    // Comic Floating Damage Texts
+    // Refined diagonal floating damage numbers (clamped below top HUD overlay!)
     floatingTexts.forEach((ft) => {
-      const a = Math.max(0, Math.min(1, (ft.life / ft.maxLife) * 1.4));
+      const a = Math.max(0, Math.min(1, (ft.life / ft.maxLife) * 1.45));
+      const drawY = Math.max(46, ft.y);
       ctx.save();
       ctx.globalAlpha = a;
-      ctx.font = `900 ${ft.size}px "Baloo 2", "Trebuchet MS", system-ui, sans-serif`;
+      ctx.font = `900 ${ft.size}px "Baloo 2", "Be Vietnam Pro", system-ui, sans-serif`;
       ctx.textAlign = "center";
-      ctx.lineWidth = ft.isCrit ? 5 : 3.5;
-      ctx.strokeStyle = "#2b1a12";
-      ctx.strokeText(ft.text, ft.x, ft.y);
+      ctx.shadowColor = "rgba(0,0,0,0.45)";
+      ctx.shadowBlur = 3;
+      ctx.shadowOffsetY = 1.5;
+      ctx.lineWidth = ft.isCrit ? 3.8 : 2.8;
+      ctx.strokeStyle = "#2b160e";
+      ctx.strokeText(ft.text, ft.x, drawY);
       ctx.fillStyle = ft.color;
-      ctx.fillText(ft.text, ft.x, ft.y);
+      ctx.fillText(ft.text, ft.x, drawY);
       ctx.restore();
     });
 

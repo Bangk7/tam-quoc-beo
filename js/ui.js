@@ -190,15 +190,17 @@
           const r = DATA.RARITIES[h.rarity];
           const f = DATA.FACTIONS[h.faction];
           const role = DATA.ROLES[h.role];
+          const roleIco = h.role === "tank" ? "🛡" : h.role === "dps" ? "⚔" : h.role === "mage" ? "✦" : "✚";
           const inTeam = st.lineup.includes(h.id);
           const shards = o ? (o.shards || 0) : 0;
           const req = o ? DATA.getStarUpCost(o.stars) : null;
           const canStar = o && req && shards >= req;
-          return `<div class="hero-card ${o ? "" : "locked"} ${inTeam ? "in-team" : ""}" style="border-color:${r.border}" data-hero-card="${h.id}">
+          return `<div class="hero-card rarity-${r.id} ${o ? "" : "locked"} ${inTeam ? "in-team" : ""}" data-hero-card="${h.id}">
+            <span class="corner-rivet tl"></span><span class="corner-rivet tr"></span>
             <div class="hc-top" style="background:${r.bg}">
               <img src="${ART.getHeroPortrait(h.id)}" alt="${h.name}" />
-              <span class="hc-faction" style="background:${f.color}">${f.name}</span>
-              <span class="hc-role" style="background:${role.color}">${role.short}</span>
+              <span class="hc-seal" style="background:${f.color}" title="${f.name}">${f.seal}</span>
+              <span class="hc-role-badge" style="background:${role.color}" title="${role.name}">${roleIco} ${role.short}</span>
               ${inTeam ? `<span class="hc-deployed">Ra trận</span>` : ""}
               ${canStar ? `<span class="hc-dot">★!</span>` : ""}
             </div>
@@ -210,7 +212,7 @@
                   <span class="hc-lv">Lv.${o.level}</span>
                 </div>
                 <div class="hc-shard">Mảnh: ${shards}${req ? "/" + req : " (MAX)"}</div>
-              ` : `<div class="hc-lock-txt">${r.name} · Chưa sở hữu</div>`}
+              ` : `<div class="hc-lock-txt">${r.label} · Chưa sở hữu</div>`}
             </div>
           </div>`;
         }).join("")}
@@ -340,22 +342,27 @@
     panel.innerHTML = `
       <div class="subtab-row">
         <button class="subtab-btn ${gachaSubTab === "hotpot" ? "active" : ""}" id="gt-hotpot">🍲 Nồi Lẩu Tướng</button>
-        <button class="subtab-btn ${gachaSubTab === "chest" ? "active" : ""}" id="gt-chest">🎁 Rương Béo (${st.chests.reduce((a, b) => a + b, 0)})</button>
+        <button class="subtab-btn ${gachaSubTab === "chest" ? "active" : ""}" id="gt-chest">🎁 Rương Báu (${st.chests.reduce((a, b) => a + b, 0)})</button>
       </div>
       ${gachaSubTab === "hotpot" ? `
         <div class="section-card gacha-stage">
-          <div class="hotpot-graphic" id="hotpot-anim">
-            <div class="pot-steam">💨 🔥 💨</div>
-            <div class="pot-icon">${ART.iconSVG("gacha", 92)}</div>
-            <div class="pot-label">Nồi Lẩu Tam Quốc</div>
+          <div class="hotpot-altar" id="hotpot-anim">
+            <div class="pot-aura"></div>
+            <div class="pot-steam-wrap">
+              <span class="steam s1"></span>
+              <span class="steam s2"></span>
+              <span class="steam s3"></span>
+            </div>
+            <div class="pot-icon">${ART.iconSVG("gacha", 104)}</div>
+            <div class="pot-label">✦ Nồi Lẩu Tam Quốc ✦</div>
           </div>
           <div class="pity-bars">
             <div class="pity-item">
-              <span>Bảo hiểm <b>Cam+</b>: ${st.pityCam}/${cfg.pityCam}</span>
+              <span>Bảo hiểm <b>Cam+</b> (Truyền kỳ): ${st.pityCam}/${cfg.pityCam}</span>
               <div class="bar-bg"><div class="bar-fill orange" style="width:${Math.min(100, (st.pityCam / cfg.pityCam) * 100)}%"></div></div>
             </div>
             <div class="pity-item">
-              <span>Bảo hiểm <b>Đỏ</b>: ${st.pityDo}/${cfg.pityDo}</span>
+              <span>Bảo hiểm <b>Đỏ</b> (Thần tướng): ${st.pityDo}/${cfg.pityDo}</span>
               <div class="bar-bg"><div class="bar-fill red" style="width:${Math.min(100, (st.pityDo / cfg.pityDo) * 100)}%"></div></div>
             </div>
           </div>
@@ -428,17 +435,17 @@
         <button class="close-btn" id="modal-close">✕</button>
       </div>
       <div class="gacha-result-grid">
-        ${results.map((item) => {
+        ${results.map((item, idx) => {
           const h = DATA.HERO_MAP[item.heroId];
           const r = DATA.RARITIES[item.rarity];
-          return `<div class="gr-card pop-in" style="border-color:${r.border};background:${r.bg}">
+          return `<div class="gr-card rarity-${r.id} flip-reveal" style="animation-delay:${idx * 65}ms;background:${r.bg}">
             <img src="${ART.getHeroPortrait(item.heroId)}" alt="${h.name}" />
             <div class="gr-name">${h.name}</div>
-            <div class="gr-tag" style="background:${item.isNew ? "#e32636" : "#5c6773"}">${item.isNew ? "MỚI!" : `+${item.shards} mảnh`}</div>
+            <div class="gr-tag" style="background:${item.isNew ? "#d61c2b" : "#5c6773"}">${item.isNew ? "MỚI!" : `+${item.shards} mảnh`}</div>
           </div>`;
         }).join("")}
       </div>
-      <button class="game-btn orange full" id="modal-ok">Nhận & Tiếp tục Quẩy!</button>
+      <button class="game-btn orange full" id="modal-ok">Nhận &amp; Tiếp tục Quẩy!</button>
     `;
     $("modal-overlay").classList.add("open");
     $("modal-close").addEventListener("click", closeModal);
@@ -677,7 +684,7 @@
         <div class="rp-item">${ART.iconSVG("baozi", 22)} +${DATA.formatNumber(reward.baozi)} Bánh Bao</div>
         ${reward.jade > 0 ? `<div class="rp-item">${ART.iconSVG("jade", 22)} +${reward.jade} Ngọc</div>` : ""}
         ${reward.tickets > 0 ? `<div class="rp-item">${ART.iconSVG("ticket", 22)} +${reward.tickets} Lệnh Bài</div>` : ""}
-        ${chestCount > 0 ? `<div class="rp-item">${ART.iconSVG("chest", 22)} +${chestCount} Rương Béo</div>` : ""}
+        ${chestCount > 0 ? `<div class="rp-item">${ART.iconSVG("chest", 22)} +${chestCount} Rương Báu</div>` : ""}
       </div>
       <button class="game-btn gold full" id="btn-claim-offline">Nhận Thưởng Ngay!</button>
     `;
@@ -694,6 +701,8 @@
     document.querySelectorAll(".tab-panel").forEach((p) => p.classList.toggle("active", p.id === `panel-${tab}`));
     // Show full battle controls on battle tab; keep compact arena on top
     $("app-shell").dataset.tab = tab;
+    const area = document.querySelector(".content-area");
+    if (area) area.scrollTop = 0;
     renderCurrentTab();
   }
 
