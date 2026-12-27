@@ -205,14 +205,14 @@
 
   function getAllySlotCoords(w, h) {
     return [
-      { x: w * 0.34, y: h * 0.72 }, { x: w * 0.30, y: h * 0.87 },
-      { x: w * 0.16, y: h * 0.67 }, { x: w * 0.12, y: h * 0.79 }, { x: w * 0.18, y: h * 0.92 }
+      { x: w * 0.35, y: h * 0.70 }, { x: w * 0.31, y: h * 0.90 },
+      { x: w * 0.14, y: h * 0.68 }, { x: w * 0.10, y: h * 0.84 }, { x: w * 0.21, y: h * 0.94 }
     ];
   }
   function getEnemySlotCoords(w, h) {
     return [
-      { x: w * 0.66, y: h * 0.72 }, { x: w * 0.70, y: h * 0.87 },
-      { x: w * 0.84, y: h * 0.67 }, { x: w * 0.88, y: h * 0.79 }, { x: w * 0.82, y: h * 0.92 }
+      { x: w * 0.65, y: h * 0.70 }, { x: w * 0.69, y: h * 0.90 },
+      { x: w * 0.86, y: h * 0.68 }, { x: w * 0.90, y: h * 0.84 }, { x: w * 0.79, y: h * 0.94 }
     ];
   }
 
@@ -588,7 +588,7 @@
 
     // Draw equipped Companion Pet floating gracefully above rear line!
     if (state.equippedPet && state.pets[state.equippedPet]) {
-      ART.drawPetOnCanvas(ctx, state.equippedPet, w * 0.22, Math.max(54, h * 0.49), simTime);
+      ART.drawPetOnCanvas(ctx, state.equippedPet, w * 0.22, Math.max(50, h * 0.38), simTime);
     }
 
     drumShockwaves.forEach((s) => {

@@ -9,6 +9,26 @@
   const DATA = window.TQB.DATA;
   const portraitCache = {};
 
+  // Manifest of real hand-painted-style WebP assets (zero 404s for remaining heroes)
+  const REAL_HERO_SPRITES = new Set([
+    "luu_bi", "quan_vu", "truong_phi", "trieu_van", "ma_sieu", "hoang_trung"
+  ]);
+  const heroImgCache = {};
+  const bgImgCache = {};
+  function preloadAssets() {
+    for (let i = 0; i < 4; i++) {
+      const img = new Image();
+      img.src = `./assets/bg/bg_${i}.webp`;
+      bgImgCache[i] = img;
+    }
+    REAL_HERO_SPRITES.forEach((id) => {
+      const img = new Image();
+      img.src = `./assets/heroes/${id}.webp`;
+      heroImgCache[id] = img;
+    });
+  }
+  if (typeof Image !== "undefined") preloadAssets();
+
   function shadeHex(hex, amt) {
     if (!hex || hex[0] !== "#") return hex || "#555";
     let num = parseInt(hex.slice(1), 16);
@@ -365,6 +385,34 @@
     if (o.lunge) ctx.translate(o.lunge * 17, 0);
     ctx.scale(squash, 2 - squash);
 
+    // Real transparent WebP sprite renderer (falls back seamlessly to procedural below)
+    const realImg = heroImgCache[heroId];
+    if (realImg && realImg.complete && realImg.naturalWidth > 0) {
+      if (o.hasShield) {
+        ctx.fillStyle = radGrad(ctx, 0, -34, 40, "rgba(130,225,255,0.12)", "rgba(65,185,255,0.34)");
+        ctx.beginPath(); ctx.ellipse(0, -34, 36, 40, 0, 0, Math.PI * 2); ctx.fill(); strokeCol(ctx, "#66d9ff", 2.0); ctx.stroke();
+      }
+      ctx.save();
+      if (swing > 0.1) ctx.rotate(swing * 0.22);
+      const dw = 84, dh = 84;
+      ctx.drawImage(realImg, -dw / 2, -dh + 4, dw, dh);
+      ctx.restore();
+      if (swing > 0.35 && !o.dead) {
+        ctx.save(); ctx.translate(22, -28);
+        const sa = Math.min(1, (swing - 0.3) * 1.4);
+        ctx.globalAlpha = sa * 0.85;
+        strokeCol(ctx, p.accent || "#ffe680", 7 * sa); ctx.beginPath(); ctx.arc(0, 0, 34, -Math.PI * 0.55, Math.PI * 0.35); ctx.stroke();
+        strokeCol(ctx, "#ffffff", 3 * sa); ctx.beginPath(); ctx.arc(0, 0, 34, -Math.PI * 0.45, Math.PI * 0.25); ctx.stroke();
+        ctx.restore();
+      }
+      if (o.hitFlash && o.hitFlash > 0 && !o.dead) {
+        ctx.fillStyle = radGrad(ctx, 0, -36, 38, `rgba(255,255,245,${Math.min(0.58, o.hitFlash * 0.65)})`, "rgba(255,255,245,0)");
+        ctx.beginPath(); ctx.ellipse(0, -36, 34, 40, 0, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.restore();
+      return;
+    }
+
     if (o.hasShield) {
       ctx.fillStyle = radGrad(ctx, 0, -32, 38, "rgba(130,225,255,0.12)", "rgba(65,185,255,0.34)");
       ctx.beginPath(); ctx.ellipse(0, -32, 34, 39, 0, 0, Math.PI * 2); ctx.fill(); strokeCol(ctx, "#66d9ff", 2.0); ctx.stroke();
@@ -647,6 +695,23 @@
 
   function drawBackground(ctx, w, h, theme, time) {
     const t = time || 0;
+    const tIdx = Math.max(0, DATA.ARENA_THEMES.indexOf(theme));
+    const bgImg = bgImgCache[tIdx];
+    if (bgImg && bgImg.complete && bgImg.naturalWidth > 0) {
+      const ir = bgImg.naturalWidth / bgImg.naturalHeight;
+      const cr = w / h;
+      let dw, dh, dx, dy;
+      if (cr > ir) { dw = w; dh = w / ir; dx = 0; dy = (h - dh) * 0.62; }
+      else { dh = h; dw = h * ir; dx = (w - dw) * 0.5; dy = 0; }
+      ctx.drawImage(bgImg, dx, dy, dw, dh);
+      // Subtle live ambient petals / embers floating over painted art
+      for (let i = 0; i < 8; i++) {
+        const fx = (w * ((i * 0.17 + t * 0.032 + Math.sin(t * 0.9 + i) * 0.015) % 1));
+        const fy = ((i * 38 + t * 18) % (h * 0.9));
+        oval(ctx, fx, fy, 3.2, 1.9, theme.petal || "#ffb0c8", null, 0, t * 2.4 + i);
+      }
+      return;
+    }
     const horizon = h * 0.54;
     const sky = ctx.createLinearGradient(0, 0, 0, horizon);
     sky.addColorStop(0, theme.skyTop); sky.addColorStop(0.58, theme.skyMid || theme.skyTop); sky.addColorStop(1, theme.skyBot);
@@ -705,6 +770,7 @@
   }
 
   function getHeroPortrait(heroId) {
+    if (REAL_HERO_SPRITES.has(heroId)) return `./assets/heroes/${heroId}.webp`;
     if (portraitCache[heroId]) return portraitCache[heroId];
     const cv = document.createElement("canvas"); cv.width = 200; cv.height = 200;
     const c = cv.getContext("2d");

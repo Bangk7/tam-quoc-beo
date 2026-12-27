@@ -279,7 +279,7 @@ h1, h2, h3, h4, .game-logo, .drum-text strong, .pot-label, .stage-badge {
   color: #fff8dc;
   border: 2.5px solid var(--gold);
   border-radius: 18px;
-  padding: 11px 16px;
+  padding: 8px 14px;
   box-shadow:
     0 5px 0 #5e1114,
     0 8px 16px rgba(90, 20, 15, 0.35),
@@ -426,7 +426,7 @@ h1, h2, h3, h4, .game-logo, .drum-text strong, .pot-label, .stage-badge {
   transition: transform 0.12s ease;
 }
 .hero-card:active { transform: scale(0.96); }
-.hero-card.locked { filter: grayscale(0.75); opacity: 0.78; }
+.hero-card.locked { filter: grayscale(0.32) brightness(0.92); opacity: 0.9; }
 
 /* Metallic Corner Rivets */
 .corner-rivet {
