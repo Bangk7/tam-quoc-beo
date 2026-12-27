@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="description" content="Tam Quốc Béo - Game Idle Thẻ Tướng AFK rảnh tay phong cách hài hước chibi mập mạp, gõ trống trận cực vui!" />
+  <title>Tam Quốc Béo · 3Q Béo Quá</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cellipse cx='12' cy='12' rx='10' ry='9' fill='%23d9383a' stroke='%232b1a12' stroke-width='2'/%3E%3Cellipse cx='12' cy='11' rx='7' ry='6' fill='%23fff1cc' stroke='%232b1a12' stroke-width='1.5'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+  <div class="desktop-backdrop">
+    <main class="app-shell" id="app-shell" data-tab="battle">
+      <!-- Top Resource Bar -->
+      <header class="top-bar">
+        <div class="brand-row">
+          <h1 class="game-logo">TAM QUỐC BÉO</h1>
+          <span class="power-pill" id="arena-power">Lực chiến: 0</span>
+        </div>
+        <div class="resource-bar">
+          <div class="res-pill"><span id="ico-gold"></span><b id="res-gold">0</b></div>
+          <div class="res-pill"><span id="ico-baozi"></span><b id="res-baozi">0</b></div>
+          <div class="res-pill"><span id="ico-jade"></span><b id="res-jade">0</b></div>
+          <div class="res-pill"><span id="ico-tickets"></span><b id="res-tickets">0</b></div>
+        </div>
+      </header>
+
+      <!-- Always-visible Live Battle Canvas (Upper Half) -->
+      <section class="arena-section" aria-label="Sân đấu chính">
+        <canvas id="battle-canvas"></canvas>
+        <div class="arena-overlay-top">
+          <div class="stage-badge" id="arena-stage-badge">⚔️ Ải 1</div>
+          <div class="arena-ctrl-group">
+            <button class="arena-chip" id="btn-speed" title="Tốc độ trận đấu">x1</button>
+            <button class="arena-chip" id="btn-autoboss" title="Tự động khiêu chiến Boss">Tự Boss: BẬT</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Tabbed Content Area (Lower Half) -->
+      <section class="content-area">
+        <!-- TAB 1: CHINH CHIẾN (BATTLE) -->
+        <div class="tab-panel active" id="panel-battle">
+          <div class="battle-aura-bar">
+            <span class="aura-chip" id="battle-aura-badge">👥 Xếp 3 cùng phe kích Buff</span>
+            <button class="chip-btn danger" id="btn-go-boss">👹 Tới Boss</button>
+          </div>
+
+          <div class="drum-zone">
+            <button class="drum-btn" id="btn-drum" aria-label="Gõ Trống Trận">
+              <div id="drum-icon-wrap"></div>
+              <div class="drum-text">
+                <strong>GÕ TRỐNG TRẬN</strong>
+                <span id="drum-combo-label">Chạm để buff tốc &amp; rơi Vàng!</span>
+              </div>
+            </button>
+          </div>
+
+          <div class="quick-chest-section">
+            <div class="section-label">🎁 Mở nhanh Rương Béo (Lục → Đỏ)</div>
+            <div class="quick-chest-strip" id="battle-quick-chests"></div>
+          </div>
+
+          <div class="team-strip-section">
+            <div class="section-label">🛡️ Đội hình đang ra trận (bấm để nâng cấp)</div>
+            <div class="battle-team-strip" id="battle-team-strip"></div>
+          </div>
+        </div>
+
+        <!-- TAB 2: TƯỚNG (HEROES) -->
+        <div class="tab-panel" id="panel-heroes"></div>
+
+        <!-- TAB 3: CHIÊU MỘ (GACHA & CHESTS) -->
+        <div class="tab-panel" id="panel-gacha"></div>
+
+        <!-- TAB 4: PHÓ BẢN (TOWER & FARM) -->
+        <div class="tab-panel" id="panel-activities"></div>
+
+        <!-- TAB 5: TÚI & CÀI ĐẶT -->
+        <div class="tab-panel" id="panel-bag"></div>
+      </section>
+
+      <!-- Bottom Navigation Bar -->
+      <nav class="bottom-nav" aria-label="Điều hướng chính">
+        <button class="nav-btn active" data-tab="battle">
+          <span class="nav-ico" id="nav-ico-battle"></span>
+          <span>Chinh Chiến</span>
+        </button>
+        <button class="nav-btn" data-tab="heroes">
+          <span class="nav-ico" id="nav-ico-heroes"></span>
+          <span>Tướng</span>
+        </button>
+        <button class="nav-btn" data-tab="gacha">
+          <span class="nav-ico" id="nav-ico-gacha"></span>
+          <span class="nav-badge" id="nav-gacha-badge">0</span>
+          <span>Chiêu Mộ</span>
+        </button>
+        <button class="nav-btn" data-tab="activities">
+          <span class="nav-ico" id="nav-ico-act"></span>
+          <span class="nav-badge green" id="nav-act-badge">0</span>
+          <span>Phó Bản</span>
+        </button>
+        <button class="nav-btn" data-tab="bag">
+          <span class="nav-ico" id="nav-ico-bag"></span>
+          <span>Túi &amp; Cài</span>
+        </button>
+      </nav>
+    </main>
+  </div>
+
+  <!-- Modal Overlay -->
+  <div class="modal-overlay" id="modal-overlay" role="dialog" aria-modal="true">
+    <div class="modal-card" id="modal-content"></div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <!-- Pure relative scripts (GitHub Pages & offline safe) -->
+  <script src="./js/data.js"></script>
+  <script src="./js/audio.js"></script>
+  <script src="./js/art.js"></script>
+  <script src="./js/game.js"></script>
+  <script src="./js/ui.js"></script>
+</body>
+</html>
