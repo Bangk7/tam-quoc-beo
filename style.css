@@ -735,3 +735,64 @@ h1, h2, h3, h4, .game-logo, .drum-text strong, .pot-label, .stage-badge {
   0%, 100% { box-shadow: 0 4px 0 #780d16, 0 0 10px rgba(227, 38, 54, 0.45); }
   50% { box-shadow: 0 4px 0 #780d16, 0 0 18px rgba(255, 85, 95, 0.78); }
 }
+
+/* ==================== V3.0 EXTENSIONS ==================== */
+.quick-feature-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.qf-btn {
+  position: relative; display: flex; align-items: center; justify-content: center; gap: 4px;
+  padding: 6px 4px; border-radius: 10px; border: 2px solid var(--bronze);
+  background: linear-gradient(180deg, #fff8e2, #edd093); color: #47240f;
+  font-size: 10.5px; font-weight: 800; box-shadow: 0 2.5px 0 #6e4516; cursor: pointer;
+}
+.qf-btn:active { transform: translateY(2px); box-shadow: none; }
+.qf-dot {
+  position: absolute; top: -4px; right: -4px; width: 10px; height: 10px; border-radius: 50%;
+  background: #e6192b; border: 1.5px solid #fff6dc; display: none;
+}
+.qf-dot.show { display: block; animation: gentleBounce 1.4s infinite; }
+
+.subtab-scroll { display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; padding-bottom: 1px; }
+.subtab-scroll::-webkit-scrollbar { display: none; }
+.subtab-scroll .subtab-btn { flex: 1 0 auto; padding: 6px 6px; font-size: 10.2px; white-space: nowrap; }
+
+.gear-grid-hero { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; margin: 8px 0; }
+.gear-slot-box {
+  border: 2px solid var(--bronze); border-radius: 9px; padding: 4px 2px; text-align: center;
+  background: #f5e8cc; font-size: 9px; font-weight: 700; display: flex; flex-direction: column; align-items: center; gap: 2px;
+}
+.gear-slot-box.empty { opacity: 0.6; border-style: dashed; }
+
+.list-card {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  padding: 8px 9px; border: 2px solid var(--bronze); border-radius: 12px;
+  background: linear-gradient(180deg, #fffdf5, #f5e6c4); margin-bottom: 7px;
+  box-shadow: 0 2px 0 rgba(70, 40, 18, 0.35);
+}
+.list-card-info { flex: 1; min-width: 0; }
+.list-card-info h4 { font-size: 12.5px; font-weight: 800; color: #3d2110; }
+.list-card-info p { font-size: 10.5px; color: #63442b; font-weight: 600; margin-top: 1px; }
+
+.passive-box {
+  background: linear-gradient(180deg, #eef6ff, #d6e8ff); border: 1.8px solid #3b72b8;
+  border-radius: 10px; padding: 6px 8px; margin-bottom: 8px; font-size: 11px; color: #1a3b6e;
+}
+.passive-box b { color: #0f284f; }
+
+.fish-pond-card {
+  background: radial-gradient(circle at 50% 45%, #8ce8ff, #2690b8) !important;
+  border-color: #14536e !important; color: #fff; text-align: center;
+}
+.fish-pond-card h3 { color: #fff9d6 !important; text-shadow: 0 2px 0 #0d3a4d; }
+.fish-species-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; margin: 8px 0; }
+.fish-pill { background: rgba(12, 48, 66, 0.72); border: 1px solid #8ce8ff; border-radius: 999px; padding: 2px 7px; font-size: 9.5px; font-weight: 700; color: #fff; }
+.milestone-row { display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 7px 8px; border: 1.8px solid var(--bronze); border-radius: 10px; background: #fff9e8; margin-bottom: 6px; font-size: 11.5px; }
+.milestone-row.claimed { opacity: 0.62; background: #e8dec8; }
+.red-picker-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; margin: 10px 0; }
+.rp-hero-btn { border: 2.2px solid #91121d; border-radius: 10px; background: #ffe0e3; overflow: hidden; padding: 0; cursor: pointer; font-size: 10px; font-weight: 800; }
+.rp-hero-btn img { width: 100%; aspect-ratio: 1; display: block; object-fit: cover; }
+.rp-hero-btn span { display: block; padding: 3px 2px; color: #5c0e14; }
+.login-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 10px 0; }
+.login-day { border: 2px solid var(--bronze); border-radius: 10px; padding: 6px 4px; text-align: center; background: #fff8e6; font-size: 10px; font-weight: 700; }
+.login-day.done { background: #d9f5e0; border-color: #1f7a3e; }
+.login-day.today { background: #ffe699; border-color: #d96b0c; box-shadow: 0 0 8px rgba(240, 140, 20, 0.5); }
+.login-day:last-child { grid-column: span 2; }
